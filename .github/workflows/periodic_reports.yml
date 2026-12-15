@@ -1,12 +1,18 @@
-name: Periodic Health Report V2.0
+name: Periodic Health Report V3.1
 
 on:
   schedule:
-    - cron: '50 18 * * 0'  # 每周一北京时间 02:50
+    - cron: '0 2 * * 1'
+    - cron: '15 2 1 * *'
   workflow_dispatch:
+    inputs:
+      report_type:
+        description: '报告类型 (auto/all/weekly/monthly/quarterly/yearly)'
+        required: true
+        default: 'all'
 
 jobs:
-  periodic_report:
+  report:
     runs-on: ubuntu-24.04
     steps:
       - name: Native Git Checkout
@@ -14,16 +20,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git init
-          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git
-          git fetch --depth 1 origin ${{ github.sha }}
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
           git checkout FETCH_HEAD
 
       - name: Install Dependencies & Generate Periodic Reports
         env:
+          USER_TZ: ${{ vars.USER_TZ || 'Europe/Berlin' }}
           SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+          FORCE_REPORT_TYPE: ${{ github.event.inputs.report_type || 'auto' }}
         run: |
-          pip3 install --break-system-packages requests gspread google-auth
+          pip3 install --break-system-packages requests gspread google-auth pytz python-dateutil
           python3 generate_periodic_reports.py
