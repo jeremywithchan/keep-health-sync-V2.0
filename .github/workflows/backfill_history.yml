@@ -1,4 +1,4 @@
-name: Backfill History V2.0
+name: Backfill History V3.1
 
 on:
   workflow_dispatch:
@@ -12,12 +12,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git init
-          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git
-          git fetch --depth 1 origin ${{ github.sha }}
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
           git checkout FETCH_HEAD
 
       - name: Install Dependencies & Run Backfill
         env:
+          USER_TZ: ${{ vars.USER_TZ || 'Europe/Berlin' }}
           KEEP_PHONE: ${{ secrets.KEEP_PHONE }}
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
@@ -25,6 +26,7 @@ jobs:
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
         run: |
           pip3 install --break-system-packages requests gspread google-auth pytz
           python3 backfill_keep_history.py
