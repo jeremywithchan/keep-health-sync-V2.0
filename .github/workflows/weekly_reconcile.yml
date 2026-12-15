@@ -1,8 +1,9 @@
-name: Weekly Data Reconcile V2.0
+name: Weekly Data Reconcile V3.1
 
 on:
   schedule:
-    - cron: '0 22 * * 0'  # 每周日 UTC 22:00（北京时间周一 06:00）
+    # 每周一 UTC 01:00（柏林周一 02:00 / 夏令时 03:00）
+    - cron: '0 1 * * 1'
   workflow_dispatch:
 
 jobs:
@@ -14,12 +15,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git init
-          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git
-          git fetch --depth 1 origin ${{ github.sha }}
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
           git checkout FETCH_HEAD
 
-      - name: Install Dependencies & Run Reconcile
+      - name: Install Dependencies & Run Weekly Reconcile
         env:
+          USER_TZ: ${{ vars.USER_TZ || 'Europe/Berlin' }}
+          ACTIVE_MODE: ${{ vars.ACTIVE_MODE || 'A' }}
           KEEP_PHONE: ${{ secrets.KEEP_PHONE }}
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
@@ -27,6 +30,7 @@ jobs:
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
         run: |
-          pip3 install --break-system-packages requests gspread google-auth
+          pip3 install --break-system-packages requests gspread google-auth pytz
           python3 reconcile_weekly_data.py
