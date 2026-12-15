@@ -1,8 +1,9 @@
-name: Daily Keep Sync V2.0
+name: Daily Keep Sync V3.1
 
 on:
   schedule:
-    - cron: '30 16 * * *'  # 北京时间 00:30
+    # 每天 UTC 23:30（柏林冬令时 00:30 / 夏令时 01:30，覆盖刚结束的柏林自然日）
+    - cron: '30 23 * * *'
   workflow_dispatch:
 
 jobs:
@@ -14,12 +15,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git init
-          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git
-          git fetch --depth 1 origin ${{ github.sha }}
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
           git checkout FETCH_HEAD
 
       - name: Install Dependencies & Run Sync
         env:
+          USER_TZ: ${{ vars.USER_TZ || 'Europe/Berlin' }}
+          ACTIVE_MODE: ${{ vars.ACTIVE_MODE || 'A' }}
           KEEP_PHONE: ${{ secrets.KEEP_PHONE }}
           KEEP_MOBILE: ${{ secrets.KEEP_MOBILE }}
           KEEP_PASSWORD: ${{ secrets.KEEP_PASSWORD }}
@@ -27,7 +30,8 @@ jobs:
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          SERVICE_ACCOUNT_JSON: ${{ secrets.SERVICE_ACCOUNT_JSON }}
         run: |
-          pip3 install --break-system-packages requests gspread google-auth
+          pip3 install --break-system-packages requests gspread google-auth pytz
           python3 sync_keep_data.py
-          python3 sync_diet_data.py
+          if [ -f sync_diet_data.py ]; then python3 sync_diet_data.py; fi
